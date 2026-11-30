@@ -1,10 +1,13 @@
 const { StatusCodes } = require('http-status-codes')
+
 const { createOvertimeService } = require('../services/overtimeService')
 const { createNightShiftService } = require('../services/nightShiftService')
 const { confirmCompensationService, checkForDebts } = require('../services/bankService')
 const { extractTableFromPdf, extractionPDFPipeline, filterEmptyDays, getRegistersByDay, clearEmptyStr, getRefs, getRubrics } = require('../services/importService')
+const { timeToMinutes, minutesToTime } = require('../utils/time')
+const { intDateFormatToBR } = require('../utils/date')
+
 const { BadRequestError } = require('../errors')
-const { timeToMinutes, minutesToTime, intDateFormatToBR } = require('../utils/timeConversion')
 
 // converte o crédito do ponto em minutos realmente trabalhados, considerando a dívida aberta:
 // a parte do crédito que paga dívida vale 1 a 1; o que passar disso vale em dobro
@@ -130,7 +133,7 @@ const importPaycheck = async (req, res) => {
     const refs = getRefs(itemSorted)
     const rubricsData = getRubrics(itemSorted)
 
-    res.status(StatusCodes.OK).json(rubricsData)
+    res.status(StatusCodes.OK).json([refs, rubricsData])
 }
 module.exports = {
     importPDFPreview, confirmPDFImport,

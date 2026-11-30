@@ -1,8 +1,11 @@
 const mongoose = require('mongoose')
+const { StatusCodes } = require('http-status-codes')
+
 const User = require('../models/User')
 const Wage = require('../models/Wage')
+
 const { createWageService } = require('../services/userService')
-const { StatusCodes } = require('http-status-codes')
+
 const { BadRequestError, UnauthenticatedError } = require('../errors')
 
 // ----- funcionalidade cadastrar

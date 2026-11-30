@@ -1,7 +1,11 @@
 const MealVoucher = require('../models/MealVoucher')
+const Overtime = require('../models/Overtime')
 const NightShift = require('../models/NightShift')
 const MealVoucherConfig = require('../models/MealVoucherConfig')
-const { calcMealVoucher, extractPayDate } = require('../utils/rules')
+
+const { calcMealVoucher } = require('../domains/mealVoucherDomain')
+const { extractPayDate } = require('../utils/date')
+
 const { NotFoundError } = require('../errors')
 
 // ------------------------------------ Monta o objeto de ticket a partir da regra já calculada ----------------------------------------------------------
@@ -33,9 +37,6 @@ async function suppressConflictingNightShift(createdBy, date, session) {
 async function restoreNightShiftIfEligible(createdBy, date, session) {
     if (!date) return null
 
-    const stillHasOvertimeTicket = await MealVoucher.exists({ createdBy, date, source: 'overtime' }).session(session)
-    if (stillHasOvertimeTicket) return null // ainda suprimido por outro ticket de overtime no mesmo dia
-
     const alreadyHasNightShiftTicket = await MealVoucher.exists({ createdBy, date, source: 'nightShift' }).session(session)
     if (alreadyHasNightShiftTicket) return null // nunca chegou a ser suprimido, ou já foi restaurado
 
@@ -50,6 +51,35 @@ async function restoreNightShiftIfEligible(createdBy, date, session) {
     return mealVoucher
 }
 
+// ------------------------------------ Exceção: feriado trabalhado (escalado, não é folga) ----------------------------------------------------------
+// Nesse caso o dia tem DOIS tickets: overtime_double + nightshift. A fonte da verdade é o Overtime
+const isHolidayWorkShift = (overtime) => overtime.isHoliday === true && overtime.isDayOff === false
+
+// Existe, no dia, algum ticket de overtime que suprime o noturno? (ou seja, cujo Overtime NÃO é feriado trabalhado)
+async function dayHasSuppressingOvertime(createdBy, date, session) {
+    const tickets = await MealVoucher.find({ createdBy, date, source: 'overtime' }, { ref_Id: 1 }).session(session).lean()
+    if (!tickets.length) return false
+
+    const overtimes = await Overtime.find(
+        { _id: { $in: tickets.map(t => t.ref_Id) } },
+        { isHoliday: 1, isDayOff: 1 }
+    ).session(session).lean()
+
+    return overtimes.some(o => !isHolidayWorkShift(o))
+}
+
+// ------------------------------------ Reconcilia o ticket noturno do dia com o estado atual dos overtimes ----------------------------------------------------------
+// Idempotente: chamar de qualquer fluxo (criar, editar, excluir overtime) sempre deixa o dia no estado correto
+async function reconcileNightShiftTicket(createdBy, date, session) {
+    if (!date) return null
+
+    if (await dayHasSuppressingOvertime(createdBy, date, session)) {
+        await suppressConflictingNightShift(createdBy, date, session)
+        return null
+    }
+    return restoreNightShiftIfEligible(createdBy, date, session)
+}
+
 // ------------------------------------ Service para criar ticket originado de uma hora extra ou turno noturno ----------------------------------------------------------
 async function createMealVoucherService(ref, session) {
     const rule = calcMealVoucher(ref.workedMinutes, ref.nightHoursClock)
@@ -57,15 +87,14 @@ async function createMealVoucherService(ref, session) {
 
     // HE com adicional noturno completo sempre prevalece: se já existe ticket de overtime nesse dia, o noturno nem chega a ser criado
     if (rule.source === 'nightShift') {
-        const hasOvertimeTicket = await MealVoucher.exists({ createdBy: ref.createdBy, date: ref.date, source: 'overtime' }).session(session)
-        if (hasOvertimeTicket) return null
+        if (await dayHasSuppressingOvertime(ref.createdBy, ref.date, session)) return null
     }
 
     const mealVoucherObject = await buildMealVoucherObject(ref, rule, session)
     const [mealVoucher] = await MealVoucher.create([mealVoucherObject], { session })
 
     if (rule.source === 'overtime') {
-        await suppressConflictingNightShift(ref.createdBy, ref.date, session)
+        await reconcileNightShiftTicket(ref.createdBy, ref.date, session)
     }
 
     return mealVoucher
@@ -81,14 +110,13 @@ async function updateMealVoucherService(ref, session) {
     // caso de atualização: turno completo -> parcial: remove ticket antigo
     if (!rule) {
         if (existing) await MealVoucher.deleteOne({ _id: existing._id }, { session })
-        if (oldSource === 'overtime') await restoreNightShiftIfEligible(ref.createdBy, oldDate, session)
+        if (oldSource === 'overtime') await reconcileNightShiftTicket(ref.createdBy, oldDate, session)
         return null
     }
 
-    // HE com adicional noturno completo: se já existe overtime no dia de destino, o noturno não deve existir/permanecer
+    // Noturno não pode existir/permanecer se o dia de destino tem overtime que o suprime (feriado trabalhado não suprime)
     if (rule.source === 'nightShift') {
-        const hasOvertimeTicket = await MealVoucher.exists({ createdBy: ref.createdBy, date: ref.date, source: 'overtime' }).session(session)
-        if (hasOvertimeTicket) {
+        if (await dayHasSuppressingOvertime(ref.createdBy, ref.date, session)) {
             if (existing) await MealVoucher.deleteOne({ _id: existing._id }, { session })
             return null
         }
@@ -109,11 +137,13 @@ async function updateMealVoucherService(ref, session) {
         mealVoucher = created
     }
 
-    if (rule.source === 'overtime') {
-        await suppressConflictingNightShift(ref.createdBy, ref.date, session)
-        // se a data do overtime mudou, o dia antigo pode ter ficado sem overtime -> tenta restaurar o noturno de lá
+    // Overtime criado/editado (inclusive só mudando isHoliday/isDayOff): reconcilia o noturno do dia atual
+    if (rule.source === 'overtime' || oldSource === 'overtime') {
+        await reconcileNightShiftTicket(ref.createdBy, ref.date, session)
+
+        // se a data mudou, o dia antigo pode ter ficado sem overtime que suprime -> reconcilia lá também
         if (oldDate && String(oldDate) !== String(ref.date)) {
-            await restoreNightShiftIfEligible(ref.createdBy, oldDate, session)
+            await reconcileNightShiftTicket(ref.createdBy, oldDate, session)
         }
     }
 
@@ -126,11 +156,11 @@ async function deleteMealVoucherService(ref_Id, session) {
     if (!mealVoucher) return null
 
     if (mealVoucher.source === 'overtime') {
-        await restoreNightShiftIfEligible(mealVoucher.createdBy, mealVoucher.date, session)
+        await reconcileNightShiftTicket(mealVoucher.createdBy, mealVoucher.date, session)
     }
 
     return mealVoucher
 }
 
 
-module.exports = { createMealVoucherService, updateMealVoucherService, deleteMealVoucherService }
+module.exports = { createMealVoucherService, updateMealVoucherService, deleteMealVoucherService, reconcileNightShiftTicket }

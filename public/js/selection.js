@@ -22,7 +22,7 @@
   var Selection = {};
 
   // Limite de registros por requisicao de exclusao em lote.
-  // O backend (utils/helper.js -> validadeIdArray) rejeita arrays com 50 ou
+  // O backend (utils/helper.js -> validateIdArray) rejeita arrays com 50 ou
   // mais ids, entao o front seleciona no maximo 49.
   Selection.MAX_TOTAL = 49;
 
@@ -339,7 +339,7 @@
     var modal = createModal({
       title: title,
       body: buildBatchConfirmBody(state.selectedIds.length, options),
-      onClose: function () {}
+      onClose: function () { }
     });
     modal.open();
 

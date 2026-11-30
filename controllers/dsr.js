@@ -1,9 +1,13 @@
 const mongoose = require('mongoose')
+const { StatusCodes } = require("http-status-codes");
+
 const Overtime = require("../models/Overtime");
 const NightShift = require("../models/NightShift");
-const { createHolidaysTable, dsrDays } = require("../utils/calendar");
+
+const { dsrDays } = require('../domains/dsrDomain')
+const { createHolidaysTable } = require("../utils/calendar");
 const { roundCurrency } = require('../utils/tools')
-const { StatusCodes } = require("http-status-codes");
+
 const { BadRequestError } = require("../errors");
 
 const getDSR = async (req, res) => {

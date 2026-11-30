@@ -1,5 +1,5 @@
 const PDFExtractPromise = require('pdf.js-extract')
-const { timeToMinutes, minutesToTime } = require('../utils/timeConversion')
+const { timeToMinutes, minutesToTime } = require('../utils/time')
 const { findColumn } = require('../utils/tools')
 const { BadRequestError } = require('../errors')
 
@@ -191,12 +191,13 @@ function getRefs(data) {
     const dateRegex = /^\d{2}\/\d{4}$/
     const monthRef = data.find(item => dateRegex.test(item.str))
     if (!monthRef) throw new BadRequestError('Mês referência não encontrado no PDF do Contracheque.')
+    console.log(monthRef)
 
     // pega o salário-hora referência do CQ
     const monetaryRegex = /^(?:\d{1,3}(?:\.\d{3})+|\d+),\d{2}$/
     const parseBR = s => parseFloat(s.replace(/\./g, '').replace(',', '.'))
 
-    const wageLabel = data.find(i => i.str === 'Salário-Hora')
+    const wageLabel = data.find(i => i.str === 'Salário Hora')
     if (!wageLabel) throw new BadRequestError('Salário-hora não encontrado no PDF do Contracheque.')
 
     const wageItem = data.find(i =>

@@ -1,6 +1,22 @@
-const { validateDate } = require('../utils/timeConversion')
+const Wage = require('../models/Wage')
+
+const { validateDate } = require('../utils/validators')
 const { roundCurrency } = require('../utils/tools')
-const { BadRequestError } = require('../errors')
+
+const { BadRequestError, NotFoundError } = require('../errors')
+
+// ------------------------------- procura o salário vigente da data do registro -----------------------
+async function getWageAt(userId, date, session = null) {
+    const wage = await Wage.findOne({
+        createdBy: userId,
+        effectiveFrom: { $lte: date }
+    })
+        .sort({ effectiveFrom: -1 })
+        .session(session)
+
+    if (!wage) throw new NotFoundError('Valor de salário-hora não encontrado para a data do registro.')
+    return wage
+}
 
 // ------------------------------- service para criar o objeto de salário-hora - usado em controller user.js e auth.js -----------------------
 function createWageService(userId, wage, date) {
@@ -18,4 +34,4 @@ function createWageService(userId, wage, date) {
     return createFields
 }
 
-module.exports = { createWageService }
+module.exports = { getWageAt, createWageService }

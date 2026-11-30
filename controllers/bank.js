@@ -1,10 +1,13 @@
 const mongoose = require('mongoose')
 const { StatusCodes } = require('http-status-codes')
+
 const Overtime = require('../models/Overtime')
 const BankCompensation = require('../models/BankCompensation')
 const DebtBank = require('../models/DebtBank')
+
 const { findEligibleOvertimes, confirmCompensationService, revertDebtEntries } = require('../services/bankService')
-const { getClosedMonthCutoff } = require('../utils/rules')
+const { getClosedMonthCutoff } = require('../domains/bankDomain')
+
 const { BadRequestError, NotFoundError } = require('../errors')
 
 // --------------------------- Realiza a simulação de um banco de hroas, sem gravar no banco -----------------------------------------------------

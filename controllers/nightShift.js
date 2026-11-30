@@ -1,11 +1,17 @@
 const mongoose = require('mongoose')
+const { StatusCodes } = require('http-status-codes')
+
 const NightShift = require('../models/NightShift')
+
 const { createNightShiftService, deleteNightShiftService } = require('../services/nightShiftService')
 const { updateMealVoucherService } = require('../services/mealVoucherService')
-const { getWageAt, defineNightValue, extractPayDate } = require('../utils/rules')
-const { validadeIdArray } = require('../utils/helper')
-const { timeToMinutes, minutesToTime, convertToReducedNightMinutes, validateFormat, validateDate } = require('../utils/timeConversion')
-const { StatusCodes } = require('http-status-codes')
+const { getWageAt } = require('../services/userService')
+const { defineNightValue, convertToReducedNightMinutes } = require('../domains/nightShiftDomain')
+const { validateIdArray } = require('../utils/helper')
+const { timeToMinutes, minutesToTime } = require('../utils/time')
+const { extractPayDate } = require('../utils/date')
+const { validateFormat, validateDate } = require('../utils/validators')
+
 const { BadRequestError, NotFoundError } = require('../errors')
 
 // --------------------------- GET todos os registros de turno noturno do usuário -----------------------------------------------------
@@ -145,7 +151,7 @@ const multiDeleteNightShift = async (req, res) => {
     const { body: { nightShifts }, user: { userId } } = req
 
     // validações
-    const validadedNightShifts = validadeIdArray(nightShifts, 'noturnas')
+    const validadedNightShifts = validateIdArray(nightShifts, 'noturnas')
 
     let deleted = []
     let rejected = []

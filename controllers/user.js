@@ -1,4 +1,6 @@
 const mongoose = require('mongoose')
+const { StatusCodes } = require("http-status-codes");
+
 const User = require("../models/User")
 const Overtime = require('../models/Overtime')
 const NightShift = require('../models/NightShift')
@@ -6,11 +8,14 @@ const MealVoucher = require('../models/MealVoucher');
 const BankCompensation = require('../models/BankCompensation')
 const DebtBank = require('../models/DebtBank')
 const Wage = require('../models/Wage')
+
 const { createWageService } = require('../services/userService')
-const { validateDate } = require('../utils/timeConversion');
-const { defineValue, defineNightValue, calcValueLost } = require('../utils/rules');
+const { defineValue } = require('../domains/overtimeDomain')
+const { defineNightValue } = require('../domains/nightShiftDomain')
+const { calcValueLost } = require('../domains/bankDomain')
+const { validateDate } = require('../utils/validators');
 const { roundCurrency } = require('../utils/tools')
-const { StatusCodes } = require("http-status-codes");
+
 const { BadRequestError, NotFoundError } = require("../errors");
 
 async function checkPassword(userId, password) {

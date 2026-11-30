@@ -1,4 +1,6 @@
 const mongoose = require('mongoose')
+const { StatusCodes } = require('http-status-codes')
+
 const User = require('../models/User')
 const Overtime = require('../models/Overtime')
 const NightShift = require('../models/NightShift')
@@ -6,9 +8,10 @@ const MealVoucher = require('../models/MealVoucher')
 const MealVoucherConfig = require('../models/MealVoucherConfig')
 const BankCompensation = require('../models/BankCompensation')
 const Wage = require('../models/Wage')
-const { StatusCodes } = require('http-status-codes')
+
+const { getLabel } = require('../domains/mealVoucherDomain')
+
 const { BadRequestError, NotFoundError } = require('../errors')
-const { getLabel } = require('../utils/rules')
 
 // ----------------- pega todas as configuração de tickets ------------------------------------
 const getAllMealVoucherConfig = async (req, res) => {

@@ -2,8 +2,11 @@ const mongoose = require('mongoose')
 const Overtime = require('../models/Overtime')
 const BankCompensation = require('../models/BankCompensation')
 const DebtBank = require('../models/DebtBank')
-const { getClosedMonthCutoff, tierLoop } = require('../utils/rules')
-const { timeToMinutes, validateDate, validateFormat } = require('../utils/timeConversion')
+
+const { getClosedMonthCutoff, tierLoop } = require('../domains/bankDomain')
+const { timeToMinutes } = require('../utils/time')
+const { validateFormat, validateDate } = require('../utils/validators')
+
 const { BadRequestError } = require('../errors')
 
 async function checkForDebts(userId, date, session) {

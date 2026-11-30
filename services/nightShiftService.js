@@ -1,8 +1,13 @@
 const mongoose = require('mongoose')
 const NightShift = require('../models/NightShift')
-const { getWageAt, extractPayDate, defineNightValue } = require('../utils/rules')
-const { timeToMinutes, minutesToTime, validateFormat, validateDate, convertToReducedNightMinutes } = require('../utils/timeConversion')
+
 const { createMealVoucherService, deleteMealVoucherService } = require('./mealVoucherService')
+const { getWageAt } = require('./userService')
+const { defineNightValue, convertToReducedNightMinutes } = require('../domains/nightShiftDomain')
+const { extractPayDate, } = require('../utils/date')
+const { timeToMinutes, minutesToTime, } = require('../utils/time')
+const { validateFormat, validateDate } = require('../utils/validators')
+
 const { BadRequestError, NotFoundError } = require('../errors')
 
 // ------------------------------------ Service para criar um registro de turno noturno - usado pelo controller e pelo pdf import ----------------------------------------------------------

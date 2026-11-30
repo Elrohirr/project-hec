@@ -1,7 +1,7 @@
 const { BadRequestError } = require('../errors')
 
-// ---------------------------------- validação de arrays - usado nos controllers de multi delete --------------------------------------
-function validadeIdArray(ids, entityLabel) {
+// ---------------------------------- validação de arrays - usado nos controllers de multi-delete --------------------------------------
+function validateIdArray(ids, entityLabel) {
     if (!Array.isArray(ids)) throw new BadRequestError('Dado inválido.')
     const uniqueIds = [... new Set(ids)] // checa por duplicadatas
     if (ids.length <= 0) throw new BadRequestError(`Por favor, selecione as horas ${entityLabel} para exclusão.`)
@@ -9,4 +9,4 @@ function validadeIdArray(ids, entityLabel) {
     return uniqueIds
 }
 
-module.exports = { validadeIdArray }
+module.exports = { validateIdArray }

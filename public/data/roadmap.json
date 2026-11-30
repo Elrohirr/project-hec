@@ -1,10 +1,5 @@
 {
     "items": [
-    {
-        "title": "Refatoração da regra de ticket de feriado",
-        "description": "Aplicar regra: turnos noturnos em dias de feriado geram 2 tickets de vale-refeição e um vale-lanche, se o dia de trabalho não for uma folga.",
-        "status": "in-progress"
-    },
         {
         "title": "Contra-checker",
         "description": "Implementar a importação do contracheque e compará-lo com os registros do Hour Flow para verificar se está tudo correto.",

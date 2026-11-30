@@ -1,6 +1,8 @@
 const mongoose = require('mongoose')
-const MealVoucher = require('../models/MealVoucher')
 const { StatusCodes } = require('http-status-codes')
+
+const MealVoucher = require('../models/MealVoucher')
+
 const { NotFoundError } = require('../errors')
 
 // --------------------------- GET todos os registros de vale-refeição do usuário -----------------------------------------------------

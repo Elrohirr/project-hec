@@ -1,9 +1,15 @@
 const mongoose = require('mongoose')
 const Overtime = require('../models/Overtime')
-const { absorvOvertime, undoOvertimeAbsorptions } = require('../services/bankService')
-const { getWageAt, calcDistribution, extractPayDate, defineValue, bankMinutes } = require('../utils/rules')
-const { timeToMinutes, minutesToTime, validateFormat, validateDate } = require('../utils/timeConversion')
+
+const { absorvOvertime, undoOvertimeAbsorptions } = require('./bankService')
 const { createMealVoucherService, deleteMealVoucherService } = require('./mealVoucherService')
+const { getWageAt } = require('./userService')
+const { calcDistribution, defineValue } = require('../domains/overtimeDomain')
+const { bankMinutes } = require('../domains/bankDomain')
+const { timeToMinutes, minutesToTime } = require('../utils/time')
+const { extractPayDate } = require('../utils/date')
+const { validateFormat, validateDate } = require('../utils/validators')
+
 const { BadRequestError, NotFoundError } = require('../errors')
 
 // ------------------------------------ Service para criar um registro de hora extra - usado pelo controller e pelo pdf import ----------------------------------------------------------

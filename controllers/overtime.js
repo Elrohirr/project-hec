@@ -1,11 +1,18 @@
 const mongoose = require('mongoose')
-const Overtime = require('../models/Overtime')
-const { createOvertimeService, deleteOvertimeService } = require('../services/overtimeService')
-const { getWageAt, calcDistribution, extractPayDate, defineValue, bankMinutes } = require('../utils/rules')
-const { timeToMinutes, minutesToTime, validateFormat, validateDate } = require('../utils/timeConversion')
-const { validadeIdArray } = require('../utils/helper')
-const { updateMealVoucherService } = require('../services/mealVoucherService')
 const { StatusCodes } = require('http-status-codes')
+
+const Overtime = require('../models/Overtime')
+
+const { createOvertimeService, deleteOvertimeService } = require('../services/overtimeService')
+const { getWageAt } = require('../services/userService')
+const { calcDistribution, defineValue } = require('../domains/overtimeDomain')
+const { bankMinutes } = require('../domains/bankDomain')
+const { timeToMinutes, minutesToTime } = require('../utils/time')
+const { extractPayDate } = require('../utils/date')
+const { validateFormat, validateDate } = require('../utils/validators')
+const { validateIdArray } = require('../utils/helper')
+const { updateMealVoucherService } = require('../services/mealVoucherService')
+
 const { BadRequestError, NotFoundError } = require('../errors')
 
 // --------------------------- GET todos os registros de hora extra do usuário -----------------------------------------------------
@@ -188,7 +195,7 @@ const multiDeleteOvertime = async (req, res) => {
     const { body: { overtimes }, user: { userId } } = req
 
     //validações
-    const validadedOvertimes = validadeIdArray(overtimes, 'extras')
+    const validadedOvertimes = validateIdArray(overtimes, 'extras')
 
     let deleted = []
     let rejected = []

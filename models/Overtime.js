@@ -1,5 +1,5 @@
 const mongoose = require('mongoose')
-const { getClosedMonthCutoff } = require('../utils/rules')
+const { getClosedMonthCutoff } = require('../domains/bankDomain')
 
 const OvertimeSchema = new mongoose.Schema({
     createdBy: {

@@ -2,7 +2,9 @@ const mongoose = require('mongoose')
 const Overtime = require('../models/Overtime')
 const NightShift = require('../models/NightShift')
 const MealVoucher = require('../models/MealVoucher')
-const { createHolidaysTable, dsrDays } = require('../utils/calendar')
+
+const { dsrDays } = require('../domains/dsrDomain')
+const { createHolidaysTable } = require('../utils/calendar')
 const { roundCurrency } = require('../utils/tools')
 
 async function overtimeReceivableService(userId, scope) {

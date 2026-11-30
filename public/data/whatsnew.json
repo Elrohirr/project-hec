@@ -1,4 +1,11 @@
 [{
+  "version":"3.2.3",
+    "date":"30-11-2026",
+    "highlights":[
+      "Adicionado nova regra de geração de tickets: turnos noturnos trabalhados em datas de feriados que não sejam em datas de folga criam dois tickets, um de hora extra e outro de turno noturno."
+    ]
+},
+  {
   "version":"3.2.2",
     "date":"25-11-2026",
     "highlights":[
