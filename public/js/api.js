@@ -313,13 +313,13 @@ const Api = {
     return this.request(`/bank/debt/${id}`, { method: 'DELETE' });
   },
 
-  // ---- Importação de ponto via PDF - /api/v1/preview -----------------------
+  // ---- Importação de ponto via PDF - /api/v1/pdf -----------------------
 
   /** POST /preview - envia o espelho de ponto (campo multer "file") e recebe { array: { previewArray, needsReviewArray } }. */
   async previewPdfImport(file) {
     const formData = new FormData();
     formData.append('file', file);
-    return this.request('/preview', {
+    return this.request('/pdf/point', {
       method: 'POST',
       body: formData
     });
@@ -327,7 +327,7 @@ const Api = {
 
   /** POST /preview/confirm - confirma o lote (200, não 201). Retorna { created, rejected }. */
   async confirmPdfImport(registers) {
-    return this.request('/preview/confirm', {
+    return this.request('/pdf/confirm', {
       method: 'POST',
       body: JSON.stringify({ registers })
     });

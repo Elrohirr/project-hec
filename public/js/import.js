@@ -89,7 +89,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let type = 'Hora extra';
     if (doc && (doc.nightMinutesClock != null || doc.nightHoursClock || (doc.nightShift && doc.nightShift.date))) {
       type = 'Turno noturno';
-    } else if (doc && (Array.isArray(doc.entries) || doc.totalMinutes != null)) {
+    } else if (doc && (Array.isArray(doc.entries) || doc.totalMinutes != null || doc.debtMinutes != null)) {
       type = 'Compensação';
     }
     return `${type}@@${date}`;

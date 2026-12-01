@@ -17,7 +17,7 @@ const mongoose = require('mongoose')
 const MealVoucher = require('../models/MealVoucher')
 const Overtime = require('../models/Overtime')
 const NightShift = require('../models/NightShift')
-const { calcMealVoucher } = require('../utils/rules')
+const { calcMealVoucher } = require('../domains/mealVoucherDomain')
 const { reconcileNightShiftTicket } = require('../services/mealVoucherService')
 
 const DRY_RUN = process.env.DRY_RUN !== 'false'

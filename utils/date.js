@@ -36,4 +36,10 @@ function intDateFormatToBR(date) {
     return dateFormated
 }
 
-module.exports = { extractPayDate, dateToString, intDateFormatToBR }
+function extractDateFromDay(str) {
+    const slicedStr = str.slice(0, 10)
+    const [day, month, year] = slicedStr.split('/')
+    return [year, month, day].join('-')
+}
+
+module.exports = { extractPayDate, dateToString, intDateFormatToBR, extractDateFromDay }

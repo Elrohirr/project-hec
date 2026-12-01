@@ -3,7 +3,11 @@ const { StatusCodes } = require('http-status-codes')
 const { createOvertimeService } = require('../services/overtimeService')
 const { createNightShiftService } = require('../services/nightShiftService')
 const { confirmCompensationService, checkForDebts } = require('../services/bankService')
-const { extractTableFromPdf, extractionPDFPipeline, filterEmptyDays, getRegistersByDay, clearEmptyStr, getRefs, getRubrics } = require('../services/importService')
+
+const { extractTableFromPdf } = require('../services/pdf/pdfService')
+const { extractPointData, getRegistersByDay } = require('../services/pdf/pointPDFService')
+const { extractPaycheckData } = require('../services/pdf/paycheckPDFService')
+
 const { timeToMinutes, minutesToTime } = require('../utils/time')
 const { intDateFormatToBR } = require('../utils/date')
 
@@ -29,19 +33,18 @@ function buildRejection(register, error) {
 }
 
 // --------------------------- extrai dados do pdf do ponto e monta a preview --------------------------------
-const importPDFPreview = async (req, res) => {
+const importPointPreview = async (req, res) => {
     if (!req.file?.buffer) throw new BadRequestError('Arquivo não enviado.')
     const buffer = req.file.buffer
     const data = await extractTableFromPdf(buffer)
-    const finalDoc = extractionPDFPipeline(data)
-    const finalDocFiltred = filterEmptyDays(finalDoc)
-    const preview = getRegistersByDay(finalDocFiltred)
+    const pointData = extractPointData(data)
+    const preview = getRegistersByDay(pointData)
 
     res.status(StatusCodes.OK).json({ array: preview })
 }
 
 // usa vários serviços de criação de hora extra, adicional noturno e banco de horas a partir do resultado do import do pdf do ponto --------------------------------
-const confirmPDFImport = async (req, res) => {
+const confirmPointImport = async (req, res) => {
     const { body: { registers }, user: { userId } } = req
     if (!registers) throw new BadRequestError('Por favor, envie a lista de dias.')
 
@@ -56,6 +59,8 @@ const confirmPDFImport = async (req, res) => {
                 // quando não há HE elegível (nenhum documento de compensação criado).
                 if (result && result.bankCompensation) {
                     created.push(result.bankCompensation)
+                } else if (result && result.debt) {
+                    created.push(result.debt)
                 }
             } catch (error) {
                 rejected.push(buildRejection(registers[i], error))
@@ -124,18 +129,18 @@ const confirmPDFImport = async (req, res) => {
     res.status(StatusCodes.OK).json({ created, rejected })
 }
 
-const importPaycheck = async (req, res) => {
+const importPaycheckPreview = async (req, res) => {
     if (!req.file?.buffer) throw new BadRequestError('Arquivo não enviado.')
     const buffer = req.file.buffer
     const data = await extractTableFromPdf(buffer)
-    const items = clearEmptyStr(data.pages[0].content)
-    var itemSorted = items.sort(({ y: a }, { y: b }) => a - b)
-    const refs = getRefs(itemSorted)
-    const rubricsData = getRubrics(itemSorted)
+    const paycheckData = extractPaycheckData(data)
+    res.status(StatusCodes.OK).json(paycheckData)
+}
 
-    res.status(StatusCodes.OK).json([refs, rubricsData])
+const comparePaycheck = async (req, res) => {
+    res.status(StatusCodes.OK).json('compare')
 }
 module.exports = {
-    importPDFPreview, confirmPDFImport,
-    importPaycheck
+    importPointPreview, confirmPointImport,
+    importPaycheckPreview, comparePaycheck
 }
