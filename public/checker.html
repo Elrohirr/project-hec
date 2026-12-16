@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contra-checker - HourFlow</title>
+  <script src="js/theme-init.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/variables.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/checker.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="header-left">
+        <p class="brand-name">Hour Flow - Controle de Horas e Pagamentos</p>
+        <nav class="app-nav">
+          <a href="dashboard.html">Início</a>
+          <a href="overtime.html">Horas extras</a>
+          <a href="nightshift.html">Turno noturno</a>
+          <a href="mealvoucher.html">Vale-refeição</a>
+          <a href="dsr.html">DSR</a>
+          <a href="bank.html">Banco de Horas</a>
+          <a href="import.html">Registro Automático</a>
+          <a href="checker.html" class="active">Contra-checker</a>
+        </nav>
+      </div>
+      <div class="user-area">
+        <span id="user-greeting"></span>
+        <a href="account.html">Minha conta</a>
+        <button id="logout-button" class="ghost-button" type="button">Sair</button>
+      </div>
+    </header>
+
+    <main class="app-content">
+      <div class="page-heading">
+        <h2>Contra-checker</h2>
+      </div>
+
+      <div class="checker-layout">
+        <!-- 1. Card de upload -->
+        <section class="form-card" aria-label="Enviar arquivo PDF do contracheque">
+          <h3>Enviar contracheque da empresa</h3>
+
+          <div id="checker-error" class="error-box" role="alert" hidden></div>
+          <div id="checker-success" class="success-box" role="status" hidden></div>
+
+          <div id="checker-dropzone" class="checker-dropzone" role="button" tabindex="0" aria-label="Arraste o PDF para cá ou clique para selecionar">
+            <p class="checker-dropzone-title">Arraste o arquivo PDF para cá</p>
+            <p class="checker-dropzone-hint">ou clique para abrir o seletor de arquivos do sistema</p>
+            <button type="button" id="checker-browse-button" class="ghost-button-light small">Selecionar arquivo</button>
+            <p id="checker-file-name" class="checker-file-name" aria-live="polite"></p>
+            <input type="file" id="paycheckFile" accept=".pdf,application/pdf" hidden>
+          </div>
+
+          <div class="checker-actions">
+            <button type="button" id="btnAnalyze" class="primary-button" disabled>Extrair e comparar</button>
+            <button type="button" id="btnReset" class="ghost-button-light">Nova leitura</button>
+          </div>
+        </section>
+
+        <!-- 2. Card "Dados extraídos" -->
+        <section class="form-card" id="extractPanel" hidden aria-label="Dados extraídos do contracheque">
+          <h3>Dados extraídos</h3>
+
+          <div id="extractMeta" class="extract-meta"></div>
+
+          <div id="extractLoading" class="card-loading" hidden>Carregando…</div>
+          <div id="extract-error" class="error-box" role="alert" hidden></div>
+          <div id="extract-success" class="success-box" role="status" hidden></div>
+
+          <div class="table-card">
+            <div class="table-toolbar">
+              <strong>Tabela de rubricas</strong>
+            </div>
+            <div class="table-scroll">
+              <table class="checker-table">
+                <thead>
+                  <tr>
+                    <th>Rubrica</th>
+                    <th>Descrição</th>
+                    <th>Unidade</th>
+                    <th>Valor</th>
+                  </tr>
+                </thead>
+                <tbody id="extractTableBody"></tbody>
+              </table>
+            </div>
+            <div id="extract-empty-state" class="empty-state" hidden>Nenhuma rubrica encontrada no PDF.</div>
+          </div>
+        </section>
+
+        <!-- 3. Card "Comparação com o HourFlow" -->
+        <section class="form-card" id="comparePanel" hidden aria-label="Comparação com HourFlow">
+          <h3>Comparação com o HourFlow</h3>
+
+          <div id="compareSummary" class="compare-summary"></div>
+
+          <div id="compareLoading" class="card-loading" hidden>Carregando…</div>
+          <div id="compare-error" class="error-box" role="alert" hidden></div>
+          <div id="compare-retry" class="compare-retry" hidden>
+            <button type="button" id="btnRetryCompare" class="primary-button">Tentar comparar novamente</button>
+          </div>
+
+          <div class="table-card">
+            <div class="table-toolbar">
+              <strong>Detalhes da comparação</strong>
+            </div>
+            <div class="table-scroll">
+              <table class="checker-table">
+                <thead>
+                  <tr>
+                    <th>Rubrica</th>
+                    <th>Descrição</th>
+                    <th>Horas (contracheque)</th>
+                    <th>Horas (HourFlow)</th>
+                    <th>Situação horas</th>
+                    <th>Valor (contracheque)</th>
+                    <th>Valor (HourFlow)</th>
+                    <th>Situação valor</th>
+                  </tr>
+                </thead>
+                <tbody id="compareTableBody"></tbody>
+              </table>
+            </div>
+            <div id="compare-empty-state" class="empty-state" hidden>Nenhuma rubrica para comparar.</div>
+          </div>
+        </section>
+      </div>
+
+      <div id="statusMessage" class="status-message" hidden></div>
+    </main>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/auth-guard.js"></script>
+  <script src="js/filterState.js"></script>
+  <script src="js/header.js"></script>
+  <script src="js/format.js"></script>
+  <script src="js/checker.js"></script>
+</body>
+</html>

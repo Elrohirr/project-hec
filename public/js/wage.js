@@ -65,6 +65,23 @@
     return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(value) || 0);
   }
 
+  // Monta a mensagem com os quantitativos para cada tipo de registro revalorado (createWage e updateWage)
+  function formatWageRevalueMessage(result) {
+    const parts = [];
+    if (result.overtimes > 0) parts.push(result.overtimes + ' horas extras');
+    if (result.nightShifts > 0) parts.push(result.nightShifts + ' turnos noturnos');
+    if (result.compensations > 0) parts.push(result.compensations + ' compensações');
+    if (result.debts > 0) parts.push(result.debts + ' dívidas');
+
+    let qtde = ''
+
+    if (parts.length > 0) {
+      qtde += ' Recalculados: ' + parts.join(', ') + '.';
+    }
+
+    return qtde
+  }
+
   // ---- Carregar lista de salários ------------------------------------------
   async function loadWages() {
     setMessages(wageError, wageSuccess);
@@ -145,11 +162,13 @@
 
     setLoading(wageSubmit, true, 'Cadastrar salário', 'Cadastrando…');
     try {
-      await Api.createWage({ wage, date });
-      setMessages(wageError, wageSuccess, { success: 'Salário cadastrado com sucesso!' });
+      const result = await Api.createWage({ wage, date });
       wageForm.reset();
       newWageDateInput.max = todayISO();
       await loadWages();
+      let msg = 'Salário cadastrado com sucesso! ';
+      const qtde = formatWageRevalueMessage(result)
+      setMessages(wageError, wageSuccess, { success: msg + qtde });
     } catch (err) {
       setMessages(wageError, wageSuccess, { error: err.message || 'Não foi possível cadastrar o salário.' });
     } finally {
@@ -318,18 +337,9 @@
             modal.close = originalClose;
             modal.close();
             await loadWages();
-
-            const parts = [];
-            if (result.overtimes > 0) parts.push(result.overtimes + ' horas extras');
-            if (result.nightShifts > 0) parts.push(result.nightShifts + ' turnos noturnos');
-            if (result.compensations > 0) parts.push(result.compensations + ' compensações');
-            if (result.debts > 0) parts.push(result.debts + ' dívidas');
-
-            let msg = 'Vigência atualizada.';
-            if (parts.length > 0) {
-              msg += ' Recalculados: ' + parts.join(', ') + '.';
-            }
-            setMessages(wageError, wageSuccess, { success: msg });
+            let msg = 'Vigência atualizada. ';
+            const qtde = formatWageRevalueMessage(result)
+            setMessages(wageError, wageSuccess, { success: msg + qtde });
 
             editRequestInFlight = false;
             editWageId = null;

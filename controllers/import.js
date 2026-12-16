@@ -3,12 +3,13 @@ const { StatusCodes } = require('http-status-codes')
 const { createOvertimeService } = require('../services/overtimeService')
 const { createNightShiftService } = require('../services/nightShiftService')
 const { confirmCompensationService, checkForDebts } = require('../services/bankService')
+const { overtimeReceivableService, overtimeNetReceivableService, nightShiftReceivableService, dsrReceivableService } = require('../services/receivablesService')
 
 const { extractTableFromPdf } = require('../services/pdf/pdfService')
 const { extractPointData, getRegistersByDay } = require('../services/pdf/pointPDFService')
-const { extractPaycheckData } = require('../services/pdf/paycheckPDFService')
+const { extractPaycheckData, comparePayCheckData } = require('../services/pdf/paycheckPDFService')
 
-const { timeToMinutes, minutesToTime } = require('../utils/time')
+const { timeToMinutes, minutesToTime, timetoNumber } = require('../utils/time')
 const { intDateFormatToBR } = require('../utils/date')
 
 const { BadRequestError } = require('../errors')
@@ -30,6 +31,23 @@ function buildRejection(register, error) {
             ? `${register.type} do dia ${intDateFormatToBR(register.date)} já cadastrada no sistema.`
             : error.message
     }
+}
+
+function getPaycheckScope(monthRef) {
+    if (!monthRef) throw new BadRequestError('Data referência não enviado no extrato do contracheque.')
+    const [month, year] = monthRef.split('/')
+
+    if (month.length !== 2) throw new BadRequestError('Mês referência fora do formato MM/YYYY.')
+    if (year.length !== 4) throw new BadRequestError('Ano referência fora do formato MM/YYYY.')
+
+    const monthN = Number(month)
+    if (monthN > 12 || monthN < 1) throw new BadRequestError('Mês fora do intervalo permitido.')
+    const yearN = Number(year)
+
+    const startDate = new Date(Date.UTC(yearN, monthN - 1, 1))
+    const endDate = new Date(Date.UTC(yearN, monthN - 1, 31))
+
+    return { $gte: startDate, $lt: endDate }
 }
 
 // --------------------------- extrai dados do pdf do ponto e monta a preview --------------------------------
@@ -138,8 +156,58 @@ const importPaycheckPreview = async (req, res) => {
 }
 
 const comparePaycheck = async (req, res) => {
-    res.status(StatusCodes.OK).json('compare')
+    const { body: { paycheck }, user: { userId } } = req
+    if (!paycheck) throw new BadRequestError('Por favor, envie a leitura do contracheque.')
+
+    const scope = getPaycheckScope(paycheck.monthRef)
+
+    const [overtimeReceivables, overtimeNetReceivables, nightShiftReceivables, dsrReceivables] = await Promise.all([
+        overtimeReceivableService(userId, scope),
+        overtimeNetReceivableService(userId, scope),
+        nightShiftReceivableService(userId, scope),
+        dsrReceivableService(userId, scope)
+    ])
+
+    const receivables = [
+        {
+            label: "HE- 100 %", rubric: '0141',
+            hours: timetoNumber(minutesToTime(overtimeReceivables.distribution.heHoliday)) || 0,
+            value: overtimeReceivables.values.valueHeHoliday || 0
+        },
+        {
+            label: "Enc. Banco Horas 50%", rubric: '0336',
+            hours: timetoNumber(minutesToTime(overtimeNetReceivables.netHe50minutes)) || 0,
+            value: (overtimeReceivables.values.valueHe50 - overtimeNetReceivables.valueLost50) || 0
+        },
+        {
+            label: "Enc. Banco Horas 75%", rubric: '0338',
+            hours: timetoNumber(minutesToTime(overtimeNetReceivables.netHe75minutes)) || 0,
+            value: (overtimeReceivables.values.valueHe75 - overtimeNetReceivables.valueLost75) || 0
+        },
+        {
+            label: "Enc. Banco Horas 100%", rubric: '0339',
+            hours: timetoNumber(minutesToTime(overtimeNetReceivables.netHe100minutes - overtimeReceivables.distribution.heHoliday)) || 0,
+            value: (overtimeReceivables.values.valueHe100 - overtimeNetReceivables.valueLost100 - overtimeReceivables.values.valueHeHoliday) || 0
+        },
+        {
+            label: "HE-DSR sobre Adicionais", rubric: '3049',
+            value: dsrReceivables.dsrValue || 0,
+            daysInMonth: dsrReceivables.daysInMonth,
+            dsr: dsrReceivables.dsr,
+            workingDays: dsrReceivables.workingDays
+        },
+        {
+            label: "Adic-Noturno", rubric: '3120',
+            hours: timetoNumber(minutesToTime(nightShiftReceivables.nightMinutesReduced)) || 0,
+            value: nightShiftReceivables.nightShiftValue || 0
+        }
+    ]
+
+    const result = comparePayCheckData(paycheck, receivables)
+
+    res.status(StatusCodes.OK).json(result)
 }
+
 module.exports = {
     importPointPreview, confirmPointImport,
     importPaycheckPreview, comparePaycheck

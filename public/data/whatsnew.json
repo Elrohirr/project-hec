@@ -1,4 +1,11 @@
 [{
+  "version":"3.2.4",
+    "date":"16-12-2026",
+    "highlights":[
+      "Novos registros de salário-hora agora recalculam registros de hora extra, turno noturno, compensações e dívidas até a data do próximo salário vigente, caso exista."
+    ]
+},
+  {
   "version":"3.2.3",
     "date":"30-11-2026",
     "highlights":[

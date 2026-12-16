@@ -80,7 +80,7 @@
       <p>É permitido apagar valores de salário-hora, porém há algumas regras:</p>
       <ul>
         <li>Tem que haver pelo menos um valor de salário-hora registrado por conta. Sem essa informação, a aplicação não realiza nenhum cálculo dos registros.</li>
-        <li>Se existir registros de hora extra ou turno noturno que utilizem um salário-hora candidato a ser excluído, a exclusão não acontece. Primeiro, deverá ser apagado os registros que estão usando esse salário primeiro, depois realizar a exclusão.</li>
+        <li>Se existir registros de hora extra ou turno noturno que utilizem o salário-hora candidato a exclusão, a operação não acontece. Primeiro, deverá ser apagado os registros que estão usando esse salário primeiro, depois realizar a exclusão.</li>
       </ul>
       <p>É possível alterar a data de vigência de um salário-hora. Essa ação recalcula os valores de hora extra, turno noturno, compensações e dívidas entre o período 
         da data antiga de vigência e a nova data de vigência. Há algumas regras para alterar a data do salário-hora:</p>
@@ -90,7 +90,7 @@
           <li>Se houver registros de hora extra, turno noturno, compensações ou dívidas entre a data antiga de vigência do salário-hora e a nova data e, esses registros
           ficarem sem salário-hora vigente, a alteração é bloqueada.</li>
         </ul>
-      <p>Por hora, criar ou apagar um salário-hora não recalcula registros. O sistema mantém uma foto do registro de quando foi feito.</p>
+      <p>Ao criar um novo registro de salário-hora, o sistema irá recalcular registros de hora extra, turno noturno, compensações e dívidas até a data do próximo salário vigente, caso este exista.</p>
     </section>
 
     <section id="horas-extras" class="searchable">

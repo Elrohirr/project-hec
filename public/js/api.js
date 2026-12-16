@@ -333,6 +333,24 @@ const Api = {
     });
   },
 
+  /** POST /pdf/paycheck — extrai o contracheque (campo multer "file"). Retorna { monthRef, wageRef, finalDoc }. */
+  async previewPaycheck(file) {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.request('/pdf/paycheck', {
+      method: 'POST',
+      body: formData
+    });
+  },
+
+  /** POST /pdf/compare — compara o objeto extraído com os cálculos do HourFlow. Retorna um array de rubricas. */
+  async comparePaycheck(paycheck) {
+    return this.request('/pdf/compare', {
+      method: 'POST',
+      body: JSON.stringify({ paycheck })
+    });
+  },
+
   // ---- Admin (protegido no backend por middleware/authorizeAdmin) ----------
 
   /** Lista todas as configurações de vale-refeição cadastradas (GET /admin). */
