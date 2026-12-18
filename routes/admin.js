@@ -1,10 +1,10 @@
 const express = require('express')
 const router = express.Router()
-const { createMealVoucherConfig, activeMealVoucherConfig, getAllMealVoucherConfig, getAllUsers, deleteUser } = require('../controllers/admin')
+const { createMealVoucherConfig, updateMealVoucherConfig, getAllMealVoucherConfig, deleteMealVoucherConfig, getAllUsers, deleteUser } = require('../controllers/admin')
 
 router.route('/').get(getAllMealVoucherConfig).post(createMealVoucherConfig)
-router.patch('/:id', activeMealVoucherConfig)
-router.route('/users').get(getAllUsers)
-router.delete('/:id', deleteUser)
+router.route('/:id').patch(updateMealVoucherConfig).delete(deleteMealVoucherConfig)
+router.get('/users', getAllUsers)
+router.delete('/users/:id', deleteUser)
 
 module.exports = router

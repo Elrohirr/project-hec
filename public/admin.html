@@ -39,7 +39,7 @@
         <h2>Administração</h2>
       </div>
 
-      <p class="section-hint">Gerencie as configurações dos vale-refeição. Uma configuração ativa é a que vale para os novos registros (hora extra e turno noturno).</p>
+      <p class="section-hint">Gerencie as configurações de vale-refeição. Cada regra tem seu próprio histórico de vigência; a configuração vigente é a primeira com data de vigência menor ou igual a hoje.</p>
 
       <!-- Criar nova configuração: POST /api/v1/admin -->
       <section class="form-card admin-create-card">
@@ -59,10 +59,17 @@
               <option value="NIGHTSHIFT">NIGHTSHIFT — VL Turno Noturno</option>
             </select>
           </div>
-          <div class="field">
-            <label for="config-unit-value">Valor unitário (R$)</label>
-            <input type="number" id="config-unit-value" name="unitValue" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 59.13" required>
-            <span class="hint">O novo valor passa a valer imediatamente para essa regra, desativando a configuração anterior.</span>
+          <div class="field-row">
+            <div class="field">
+              <label for="config-unit-value">Valor unitário (R$)</label>
+              <input type="number" id="config-unit-value" name="unitValue" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 59.13" required>
+              <span class="hint">O novo valor passa a valer a partir da vigência informada abaixo.</span>
+            </div>
+            <div class="field">
+              <label for="config-effective-from">Início da vigência</label>
+              <input type="date" id="config-effective-from" name="effectiveFrom" required>
+              <span class="hint">Data a partir da qual esse valor vale para a regra selecionada.</span>
+            </div>
           </div>
           <button type="submit" id="create-submit-button" class="primary-button">Criar configuração</button>
         </form>
@@ -83,7 +90,7 @@
                 <th>Qtde.</th>
                 <th>Valor unit.</th>
                 <th>Vigência</th>
-                <th>Status</th>
+                <th>Situação</th>
                 <th>Ações</th>
               </tr>
             </thead>
@@ -132,6 +139,7 @@
   <script src="js/header.js"></script>
   <script src="js/filterState.js"></script>
   <script src="js/format.js"></script>
+  <script src="js/modal.js"></script>
   <script src="js/admin.js"></script>
   <script src="js/theme.js"></script>
 </body>

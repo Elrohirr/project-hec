@@ -10,6 +10,11 @@ const MealVoucherSchema = new mongoose.Schema({
         type: mongoose.Types.ObjectId,
         refPath: 'source'
     },
+    configId: {
+        type: mongoose.Types.ObjectId,
+        ref: 'MealVoucherConfig',
+        required: [true, 'Por favor, insira o id da config.']
+    },
     source: {
         type: String,
         enum: ['overtime', 'nightShift'],
@@ -35,7 +40,7 @@ const MealVoucherSchema = new mongoose.Schema({
     },
     unitValue: {
         type: Number,
-        required: true
+        required: [true, "Necessário calcular valor do ticket"]
     },
     totalValue: {
         type: Number,

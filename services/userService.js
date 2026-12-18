@@ -1,5 +1,6 @@
 const Overtime = require('../models/Overtime')
 const NightShift = require('../models/NightShift')
+const MealVocuherConfig = require('../models/MealVoucherConfig')
 const BankCompensation = require('../models/BankCompensation')
 const DebtBank = require('../models/DebtBank')
 const Wage = require('../models/Wage')
@@ -23,6 +24,19 @@ async function getWageAt(userId, date, session = null) {
 
     if (!wage) throw new NotFoundError('Valor de salário-hora não encontrado para a data do registro.')
     return wage
+}
+
+// ------------------------------- procura a configuração de vale-refeição vigente da data do registro -----------------------
+async function getMealVoucherConfigAt(code, date, session = null) {
+    const config = await MealVocuherConfig.findOne({
+        code: code,
+        effectiveFrom: { $lte: date }
+    })
+        .sort({ effectiveFrom: -1 })
+        .session(session)
+
+    if (!config) throw new NotFoundError('Configuração de vale-refeição não encontrado para a data do registro.')
+    return config
 }
 
 // ------------------------------- service para criar o objeto de salário-hora - usado em controller user.js e auth.js -----------------------
@@ -159,4 +173,4 @@ async function revalueRecordsService(userId, dateRange, wageObject, session) {
     }
 }
 
-module.exports = { getWageAt, createWageService, revalueRecordsService }
+module.exports = { getWageAt, getMealVoucherConfigAt, createWageService, revalueRecordsService }

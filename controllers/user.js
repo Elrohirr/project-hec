@@ -223,10 +223,10 @@ const updateHourlyWage = async (req, res) => {
 
 // -------------------------------------------- deleta um valor de salário-hora de um usuário ------------------------------------------
 const deleteHourlyWage = async (req, res) => {
+    const { user: { userId }, params: { id: wageId } } = req
     const session = await mongoose.startSession()
     try {
         const result = await session.withTransaction(async () => {
-            const { user: { userId }, params: { id: wageId } } = req
 
             const wage = await Wage.findOne({ createdBy: userId, _id: wageId }).session(session)
             if (!wage) throw new NotFoundError('Registro de salário-hora não encontrado')

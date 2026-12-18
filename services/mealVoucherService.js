@@ -3,6 +3,7 @@ const Overtime = require('../models/Overtime')
 const NightShift = require('../models/NightShift')
 const MealVoucherConfig = require('../models/MealVoucherConfig')
 
+const { getMealVoucherConfigAt } = require('./userService')
 const { calcMealVoucher } = require('../domains/mealVoucherDomain')
 const { extractPayDate } = require('../utils/date')
 
@@ -10,12 +11,13 @@ const { NotFoundError } = require('../errors')
 
 // ------------------------------------ Monta o objeto de ticket a partir da regra já calculada ----------------------------------------------------------
 async function buildMealVoucherObject(ref, rule, session) {
-    const config = await MealVoucherConfig.findOne({ code: rule.rule, active: true }).session(session)
+    const config = await getMealVoucherConfigAt(rule.rule, ref.date, session)
     if (!config) throw new NotFoundError('Regra não encontrada')
 
     return {
         createdBy: ref.createdBy,
         ref_Id: ref._id,
+        configId: config._id,
         source: rule.source,
         ruleCode: rule.rule,
         date: ref.date,
@@ -162,5 +164,33 @@ async function deleteMealVoucherService(ref_Id, session) {
     return mealVoucher
 }
 
+async function revalueMealVoucherService(dateRange, configObject, session) {
+    // pega os registros que precisam ser recalculados
+    const mealVoucherRegisters = await MealVoucher.find({ ruleCode: configObject.code, date: dateRange, })
+        .select(['_id', 'ruleCode', 'configId', 'unitValue'])
+        .session(session).lean()
 
-module.exports = { createMealVoucherService, updateMealVoucherService, deleteMealVoucherService, reconcileNightShiftTicket }
+    // recálculo dos tickets
+    for (const mealVoucher of mealVoucherRegisters) {
+        const updateFields = {
+            configId: configObject.configId,
+            unitValue: configObject.unitValue,
+            totalValue: configObject.unitValue * configObject.quantity
+        }
+
+        await MealVoucher.findOneAndUpdate({ _id: mealVoucher._id },
+            updateFields, {
+            returnDocument: 'after',
+            runValidators: true,
+            session
+        })
+    }
+
+    return mealVoucherRegisters.length
+}
+
+module.exports = {
+    createMealVoucherService, updateMealVoucherService,
+    deleteMealVoucherService, reconcileNightShiftTicket,
+    revalueMealVoucherService
+}

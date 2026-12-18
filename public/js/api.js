@@ -367,18 +367,28 @@ const Api = {
     });
   },
 
-  /** Cria uma nova configuração de vale-refeição ativa (POST /admin). */
-  async createMealVoucherConfig({ code, unitValue }) {
+  /** Cria uma nova configuração de vale-refeição (POST /admin).
+   *  Envia { code, unitValue, date } conforme contrato do backend.
+   */
+  async createMealVoucherConfig({ code, unitValue, date }) {
     return this.request('/admin', {
       method: 'POST',
-      body: JSON.stringify({ code, unitValue })
+      body: JSON.stringify({ code, unitValue, date })
     });
   },
 
-  /** Ativa uma configuração de vale-refeição existente (PATCH /admin/:id). */
-  async activateMealVoucherConfig(id) {
+  /** Atualiza apenas a data de vigência de uma configuração de vale-refeição (PATCH /admin/:id). */
+  async updateMealVoucherConfig(id, { effectiveFrom }) {
     return this.request(`/admin/${id}`, {
-      method: 'PATCH'
+      method: 'PATCH',
+      body: JSON.stringify({ effectiveFrom })
+    });
+  },
+
+  /** Exclui uma configuração de vale-refeição (DELETE /admin/:id). */
+  async deleteMealVoucherConfig(id) {
+    return this.request(`/admin/${id}`, {
+      method: 'DELETE'
     });
   },
 
