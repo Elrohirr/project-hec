@@ -13,7 +13,7 @@ function calcMealVoucher(minutes, nightHoursClock) {
     if (minutes >= 60 && minutes < 120) {
         return { rule: 'OVERTIME_HALF', source: 'overtime' }
     }
-    if (minutes >= 120 && minutes < 300) {
+    if (minutes >= 120 && minutes < 360) {
         return { rule: 'OVERTIME_FULL', source: 'overtime' }
     }
     if (minutes >= 360) {

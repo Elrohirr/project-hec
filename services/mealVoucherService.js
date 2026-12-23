@@ -1,7 +1,6 @@
 const MealVoucher = require('../models/MealVoucher')
 const Overtime = require('../models/Overtime')
 const NightShift = require('../models/NightShift')
-const MealVoucherConfig = require('../models/MealVoucherConfig')
 
 const { getMealVoucherConfigAt } = require('./userService')
 const { calcMealVoucher } = require('../domains/mealVoucherDomain')
@@ -53,21 +52,20 @@ async function restoreNightShiftIfEligible(createdBy, date, session) {
     return mealVoucher
 }
 
-// ------------------------------------ Exceção: feriado trabalhado (escalado, não é folga) ----------------------------------------------------------
-// Nesse caso o dia tem DOIS tickets: overtime_double + nightshift. A fonte da verdade é o Overtime
-const isHolidayWorkShift = (overtime) => overtime.isHoliday === true && overtime.isDayOff === false
+// Dia escalado: o ticket noturno é devido mesmo com overtime (antecipação ou feriado trabalhado)
+const isScheduledShift = (overtime) => overtime.isDayOff === false
 
-// Existe, no dia, algum ticket de overtime que suprime o noturno? (ou seja, cujo Overtime NÃO é feriado trabalhado)
 async function dayHasSuppressingOvertime(createdBy, date, session) {
     const tickets = await MealVoucher.find({ createdBy, date, source: 'overtime' }, { ref_Id: 1 }).session(session).lean()
     if (!tickets.length) return false
 
     const overtimes = await Overtime.find(
         { _id: { $in: tickets.map(t => t.ref_Id) } },
-        { isHoliday: 1, isDayOff: 1 }
+        { isDayOff: 1 }
     ).session(session).lean()
 
-    return overtimes.some(o => !isHolidayWorkShift(o))
+    // Só overtime feito na folga suprime o noturno
+    return overtimes.some(o => !isScheduledShift(o))
 }
 
 // ------------------------------------ Reconcilia o ticket noturno do dia com o estado atual dos overtimes ----------------------------------------------------------
